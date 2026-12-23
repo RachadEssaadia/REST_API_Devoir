@@ -82,20 +82,36 @@ jobs:
         shell: powershell
         run: |
           $ready = $false
-          for ($i = 0; $i -lt 30; $i++) {
+
+          for ($i = 1; $i -le 30; $i++) {
             try {
-              $response = Invoke-WebRequest -Uri "http://localhost:8091/api/models" -TimeoutSec 3
-              if ($response.StatusCode -eq 200) {
+              $response = Invoke-WebRequest `
+                -Uri "http://127.0.0.1:8091/api/models" `
+                -UseBasicParsing `
+                -TimeoutSec 5 `
+                -ErrorAction Stop
+
+              if ([int]$response.StatusCode -eq 200) {
                 $ready = $true
                 Write-Host "API deployed successfully!"
-                Write-Host $response.Content
+                Write-Host "HTTP Status: $($response.StatusCode)"
+                Write-Host "Response: $($response.Content)"
                 break
               }
-            } catch {
+            }
+            catch {
+              Write-Host "Attempt $i/30 - API not ready yet."
+              Write-Host $_.Exception.Message
               Start-Sleep -Seconds 2
             }
           }
+
           if (-not $ready) {
-            docker logs ml-registry-api-cicd
+            Write-Host "Container status:"
+            docker ps -a --filter "name=ml-registry-api-cicd"
+
+            Write-Host "Container logs:"
+            docker logs --tail 100 ml-registry-api-cicd
+
             throw "API deployment verification failed."
           }
