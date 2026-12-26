@@ -76,7 +76,7 @@ jobs:
           }
 
       - name: Deploy new container
-        run: docker run -d --name ml-registry-api-cicd --restart unless-stopped -p 8091:8081 ghcr.io/rachadessaadia/rest_api_devoir:${{ github.sha }}
+        run: docker run -d --name ml-registry-api-cicd --restart unless-stopped -p 8091:8081 -v ml-registry-data:/app/data ghcr.io/rachadessaadia/rest_api_devoir:${{ github.sha }}
 
       - name: Verify deployment
         shell: powershell
