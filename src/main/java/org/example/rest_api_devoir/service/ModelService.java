@@ -47,6 +47,73 @@ public class ModelService {
                 .map(ModelMapper::toPreviewDto);
     }
 
+    // Recherche, filtrage et tri dynamique des modèles
+    @Transactional(readOnly = true)
+    public Page<ModelPreviewDto> searchModels(
+            int page,
+            int limit,
+            String sortBy,
+            String direction,
+            String framework,
+            String search) {
+
+        if (page < 0 || limit < 1 || limit > 100) {
+            throw new InvalidParameterException(
+                    "Paramètres de pagination invalides.");
+        }
+
+        // Champs autorisés pour le tri
+        List<String> allowedSortFields = List.of(
+                "name",
+                "publishDate",
+                "framework",
+                "version",
+                "downloads"
+        );
+
+        if (sortBy == null || sortBy.isBlank()) {
+            sortBy = "publishDate";
+        }
+
+        if (!allowedSortFields.contains(sortBy)) {
+            throw new InvalidParameterException(
+                    "Champ de tri non autorisé : " + sortBy);
+        }
+
+        Sort.Direction sortDirection;
+
+        try {
+            sortDirection = Sort.Direction.fromString(
+                    direction == null || direction.isBlank()
+                            ? "DESC"
+                            : direction);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidParameterException(
+                    "Direction invalide. Utilisez ASC ou DESC.");
+        }
+
+        Pageable pageable = PageRequest.of(
+                page,
+                limit,
+                Sort.by(sortDirection, sortBy)
+        );
+
+        // Normalisation des paramètres de recherche
+        if (framework != null && framework.isBlank()) {
+            framework = null;
+        }
+
+        if (search != null && search.isBlank()) {
+            search = null;
+        }
+
+        return modelRepository.searchModels(
+                        framework,
+                        search,
+                        pageable)
+                .map(ModelMapper::toPreviewDto);
+    }
+
     // 2. Consulter un modèle
     @Transactional(readOnly = true)
     public ModelFullDto getModelById(String id) {

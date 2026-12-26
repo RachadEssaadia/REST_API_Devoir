@@ -35,8 +35,36 @@ public class ModelController {
         return toListResponse(modelService.getAllModels(page, limit));
     }
 
+    // Recherche avancée avec pagination, tri et filtrage
+    @GetMapping("/models/search")
+    public ResponseEntity<ListResponse<ModelPreviewDto>> searchModels(
+
+            @RequestParam(defaultValue = "0") int page,
+
+            @RequestParam(defaultValue = "10") int limit,
+
+            @RequestParam(defaultValue = "publishDate") String sortBy,
+
+            @RequestParam(defaultValue = "DESC") String direction,
+
+            @RequestParam(required = false) String framework,
+
+            @RequestParam(required = false) String search) {
+
+        Page<ModelPreviewDto> result = modelService.searchModels(
+                page,
+                limit,
+                sortBy,
+                direction,
+                framework,
+                search
+        );
+
+        return toListResponse(result);
+    }
+
     // 2. Consulter un modèle
-    @GetMapping("/models/{id}")
+    @GetMapping("/models/{id:[a-fA-F0-9-]+}")
     public ResponseEntity<ModelFullDto> getModelById(@PathVariable String id) {
         return ResponseEntity.ok(modelService.getModelById(id));
     }
@@ -97,4 +125,6 @@ public class ModelController {
                 result.getSize()
         ));
     }
+
+
 }
