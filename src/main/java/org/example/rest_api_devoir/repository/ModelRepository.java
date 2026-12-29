@@ -1,4 +1,3 @@
-
 package org.example.rest_api_devoir.repository;
 
 import org.example.rest_api_devoir.model.Model;
@@ -20,17 +19,14 @@ public interface ModelRepository extends JpaRepository<Model, String> {
 
     Page<Model> findByTagsContaining(String tag, Pageable pageable);
 
-    Page<Model> findDistinctByTagsContaining(
-            String tag,
-            Pageable pageable
-    );
+    Page<Model> findDistinctByTagsContaining(String tag, Pageable pageable);
 
     boolean existsByOwner_Id(String ownerId);
 
     @Query("SELECT DISTINCT t FROM Model m JOIN m.tags t ORDER BY t")
     List<String> findAllDistinctTags();
 
-    // Recherche par framework et/ou texte
+    // Recherche par framework, texte et métrique
     @Query("""
         SELECT m FROM Model m
         WHERE (:framework IS NULL OR m.framework = :framework)
@@ -39,10 +35,19 @@ public interface ModelRepository extends JpaRepository<Model, String> {
             OR LOWER(m.name) LIKE LOWER(CONCAT('%', :search, '%'))
             OR LOWER(m.description) LIKE LOWER(CONCAT('%', :search, '%'))
         )
+        AND (
+            :metric IS NULL
+            OR EXISTS (
+                SELECT e.id FROM Evaluation e
+                WHERE e.model = m AND e.metric = :metric AND e.value >= :minValue
+            )
+        )
     """)
     Page<Model> searchModels(
             @Param("framework") String framework,
             @Param("search") String search,
+            @Param("metric") String metric,
+            @Param("minValue") Double minValue,
             Pageable pageable
     );
 }

@@ -47,6 +47,16 @@ public class ModelService {
                 .map(ModelMapper::toPreviewDto);
     }
 
+    // Ancienne signature, conservée pour les contrôleurs de version
+    @Transactional(readOnly = true)
+    public Page<ModelPreviewDto> searchModels(
+            int page, int limit, String sortBy, String direction,
+            String framework, String search) {
+
+        return searchModels(page, limit, sortBy, direction,
+                framework, search, null, null);
+    }
+
     // Recherche, filtrage et tri dynamique des modèles
     @Transactional(readOnly = true)
     public Page<ModelPreviewDto> searchModels(
@@ -55,7 +65,9 @@ public class ModelService {
             String sortBy,
             String direction,
             String framework,
-            String search) {
+            String search,
+            String metric,
+            Double minValue) {
 
         if (page < 0 || limit < 1 || limit > 100) {
             throw new InvalidParameterException(
@@ -107,9 +119,20 @@ public class ModelService {
             search = null;
         }
 
+        if (metric != null && metric.isBlank()) {
+            metric = null;
+        }
+
+        if (metric == null && minValue != null) {
+            throw new InvalidParameterException(
+                    "Le paramètre metric est obligatoire avec minValue.");
+        }
+
         return modelRepository.searchModels(
                         framework,
                         search,
+                        metric,
+                        minValue == null ? 0.0 : minValue,
                         pageable)
                 .map(ModelMapper::toPreviewDto);
     }
@@ -202,15 +225,14 @@ public class ModelService {
     private Model findModel(String id) {
         return modelRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Modèle introuvable : " + id));
+                        "error.model.not_found", id));
     }
 
     private User findUser(String id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Utilisateur introuvable : " + id));
+                        "error.user.not_found", id));
     }
-
     private Pageable createPageable(int page, int limit) {
         if (page < 0 || limit < 1 || limit > 100) {
             throw new InvalidParameterException(

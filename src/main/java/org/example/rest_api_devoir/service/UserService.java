@@ -65,7 +65,8 @@ public class UserService {
         return userRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Utilisateur introuvable : " + id
+                                "error.user.not_found",
+                                id
                         )
                 );
     }
